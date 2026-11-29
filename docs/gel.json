@@ -18,6 +18,12 @@
   },
   "status": "active",
   "owner": "@odykyi",
+  "risk_history": {
+    "threshold": 80
+  },
+  "reasons": {
+    "risk-history": "src/links.js is the plan's link cleaner and has had 3 fix commits in 3 changes in two weeks (score 77 of 100), each fixing a real bad link a live plan showed. The threshold is 80 so a fix with a test can merge, and the file stays in the report. Revisit on 2026-12-29."
+  },
   "next_cta": {
     "rendered": {
       "result": "bench/next-cta-rendered.json"
