@@ -16,6 +16,25 @@ export function fabricated(u) {
   return UNVERIFIABLE.test(x.hostname) && /^[/]groups[/]\d+/.test(x.pathname);
 }
 
+// A place whose name says it is on a known site must have an address on that site. The model once wrote "GitHub
+// subreddit" with github.com/r, a real page of someone else that no link check can tell from the right one.
+const SITES = [
+  [/\b(subreddits?|reddit)\b|(^|[^\w/])r\/\w{2}/i, /(^|[.])reddit[.]com$/i],
+  [/\bhacker ?news\b|\bshow hn\b/i, /^(news[.]ycombinator[.]com|hn[.]algolia[.]com)$/i],
+  [/\bstack ?(overflow|exchange)\b/i, /(^|[.])(stackoverflow|stackexchange|serverfault|superuser|askubuntu)[.]com$/i],
+  [/\bdiscord\b/i, /^(discord[.]gg|(www[.])?discord[.]com|disboard[.]org)$/i],
+  [/\bfacebook\b/i, /(^|[.])(facebook|fb)[.]com$/i],
+  [/\blinkedin\b/i, /(^|[.])(linkedin[.]com|lnkd[.]in)$/i],
+  [/\bquora\b/i, /(^|[.])quora[.]com$/i],
+  [/\bproduct ?hunt\b/i, /(^|[.])producthunt[.]com$/i],
+  [/\bindie ?hackers\b/i, /(^|[.])indiehackers[.]com$/i],
+];
+export function nameMatchesLink(name, url) {
+  let host; try { host = new URL(String(url)).hostname.toLowerCase(); } catch { return true; }
+  const named = SITES.filter(([n]) => n.test(String(name)));
+  return named.length === 0 || named.some(([, h]) => h.test(host));
+}
+
 // One link, made safe to open, or '' when it cannot be.
 export function cleanLink(v) {
   let u;
@@ -62,6 +81,7 @@ export function splitPlace(p) {
 export function cleanPlaces(places, max = 10) {
   const out = [];
   for (const p of places) for (const q of splitPlace(p)) {
+    if (q.url && !nameMatchesLink(q.name, q.url)) q.url = '';
     if (q.url && out.some((x) => x.url === q.url)) continue;
     out.push(q);
   }
