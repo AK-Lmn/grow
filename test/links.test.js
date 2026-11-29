@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { checkPlaceLinks, cleanLink, cleanPlaces, fabricated, splitPlace, tieFinds, withLinks } from '../src/links.js';
+import { checkPlaceLinks, cleanLink, cleanPlaces, fabricated, nameMatchesLink, splitPlace, tieFinds, withLinks } from '../src/links.js';
 import { cleanPlan, isOwn, mainText, siteFacts } from '../src/plan.js';
 
 // A plan the live site made for https://flisk.sh on 2026-11-24, before this fix: glued subreddits, a bare
@@ -147,5 +147,35 @@ describe('made-up places', () => {
     const plan = withLinks({ queries: ['q'], places, emails: [] });
     expect(plan.places).toHaveLength(8);
     expect(plan.places.some((p) => /search/.test(p.url))).toBe(false);
+  });
+});
+
+describe('a place name and its address agree', () => {
+  test('a name that says it is on a known site needs an address on that site', () => {
+    expect(nameMatchesLink('GitHub subreddit', 'https://github.com/r')).toBe(false);
+    expect(nameMatchesLink('r/webdev', 'https://github.com/r')).toBe(false);
+    expect(nameMatchesLink('Hacker News thread', 'https://www.reddit.com/r/devops/')).toBe(false);
+    expect(nameMatchesLink('Stack Overflow', 'https://github.com/')).toBe(false);
+    expect(nameMatchesLink('Agency founders Facebook group', 'https://www.linkedin.com/groups/devops/')).toBe(false);
+    expect(nameMatchesLink("Reddit's r/learnprogramming", 'https://www.reddit.com/r/learnprogramming/')).toBe(true);
+    expect(nameMatchesLink('r/devops', 'https://old.reddit.com/r/devops/')).toBe(true);
+    expect(nameMatchesLink('Show HN on Hacker News', 'https://news.ycombinator.com/show')).toBe(true);
+    expect(nameMatchesLink('Stack Overflow', 'https://serverfault.com/')).toBe(true);
+    expect(nameMatchesLink('Reddit or Hacker News', 'https://news.ycombinator.com/')).toBe(true);
+  });
+
+  test('a name that names no known site is left alone, so are github.com names with a github.com address', () => {
+    expect(nameMatchesLink('Smashing forum', 'https://www.smashingmagazine.com/')).toBe(true);
+    expect(nameMatchesLink('GitHub Project Management community', 'https://github.com/project-management')).toBe(true);
+    expect(nameMatchesLink('GitHub Open Source Guides', 'https://guides.github.com/')).toBe(true);
+    expect(nameMatchesLink('Anything', 'not a url')).toBe(true);
+  });
+
+  test('cleanPlaces drops the link of a place whose name and address disagree', () => {
+    const out = cleanPlaces([
+      { name: 'GitHub subreddit', why: 'x', url: 'https://github.com/r' },
+      { name: 'r/devops', why: 'x', url: 'https://www.reddit.com/r/devops/' },
+    ]);
+    expect(out.map((p) => p.url)).toEqual(['', 'https://www.reddit.com/r/devops/']);
   });
 });
