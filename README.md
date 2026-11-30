@@ -9,7 +9,7 @@ One page, free, no sign-in:
 - **Where to find them**: 5 to 8 real places those buyers already talk.
 - **Emails to send**: 5 drafts that open in Gmail or your mail app. You press Send; nothing is sent for you.
 - **Posts to write**: drafts for X, Reddit and Hacker News that open the post box filled in.
-- **Where to list it**: Show HN, Product Hunt, SaaSHub, AlternativeTo, BetaList, Toolradar, Uneed, DevHunt.
+- **Where to list it**: Show HN, Product Hunt, SaaSHub, AlternativeTo, BetaList, Toolradar, Uneed, DevHunt, Fazier, Dang.ai, Turbo0, LaunchIgniter, Startupbase.
 
 A plan is kept for 30 days at `/p/<id>`. The same link gets the same plan for 24 hours.
 
