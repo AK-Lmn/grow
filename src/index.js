@@ -109,7 +109,19 @@ async function route(req, env, deps = {}) {
     if (lp === '/') {
       // A link with ?url= only fills the box: a plan costs a model call, so a person presses the button.
       // A filled-in or tracked link is never indexed: the page says so in a meta tag and, for crawlers that read only headers, here.
-      return nextHtml(nextPage({ prefill: httpUrl(url.searchParams.get('url')), index: !url.search, lang }), url.search ? { 'x-robots-tag': 'noindex, nofollow' } : {});
+      const body = nextPage({ prefill: httpUrl(url.searchParams.get('url')), index: !url.search, lang });
+      const head = req.method === 'HEAD';
+      if (url.search) return nextHtml(head ? null : body, { 'x-robots-tag': 'noindex, nofollow' });
+
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
+      const tag = '"' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('') + '"';
+      const headers = { 'cache-control': 'public, max-age=300', etag: `W/${tag}` };
+      const matches = req.headers.get('if-none-match')?.split(',').some((value) => {
+        const candidate = value.trim();
+        return candidate === '*' || candidate.replace(/^W\//, '') === tag;
+      });
+      const response = nextHtml(matches || head ? null : body, headers);
+      return matches ? new Response(null, { status: 304, headers: response.headers }) : response;
     }
     const np = /^\/p\/([0-9a-f]{12})$/.exec(lp);
     if (np) {

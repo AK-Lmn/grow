@@ -12,6 +12,26 @@ const setup = () => {
 };
 
 describe('the Astryx pages', () => {
+  test('clean home pages revalidate, while prefilled links stay uncached', async () => {
+    const get = (path, init) => handle(new Request('https://grow.flisk.si' + path, init), { DB: fakeD1() }, { cache: null });
+    const first = await get('/');
+    const tag = first.headers.get('etag');
+    expect(first.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(tag).toMatch(/^W\/"[a-f0-9]{64}"$/);
+    const conditional = await get('/', { headers: { 'if-none-match': `"older", ${tag}` } });
+    expect(conditional.status).toBe(304);
+    expect(await conditional.text()).toBe('');
+    const head = await get('/', { method: 'HEAD' });
+    expect(head.headers.get('etag')).toBe(tag);
+    expect(await head.text()).toBe('');
+    const alternate = await get('/lv/', { headers: { 'if-none-match': tag } });
+    expect(alternate.status).toBe(200);
+    expect(alternate.headers.get('etag')).not.toBe(tag);
+    const prefill = await get('/?url=https://example.com', { headers: { 'if-none-match': tag } });
+    expect(prefill.status).toBe(200);
+    expect(prefill.headers.get('cache-control')).toBe('no-store');
+  });
+
   test('/ is the app shell with the Flisk bar and no sign-in', async () => {
     const r = await setup().get('/');
     expect(r.status).toBe(200);
