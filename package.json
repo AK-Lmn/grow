@@ -2,6 +2,7 @@
   "name": "flisk-grow",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "scripts": {
     "test": "bun test",
     "dev": "bun scripts/dev.mjs",
